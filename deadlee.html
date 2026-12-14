@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeadLee Sportsbook — The Lee Pool</title>
+<!--
+  PARODY SITE. No real wagers are accepted, collected or paid out.
+  "Lee Bucks" are fake and live only in this browser's localStorage.
+
+  ROSTER: Only birth years are used. The list reflects public information as of mid-2026.
+  Before showing it off, double-check everyone listed under BOARD is still living
+  and move anyone who isn't to SETTLED.
+-->
+<style>
+  :root{
+    --bg:#0b1220; --panel:#121b2e; --panel2:#18233a; --line:#24314d;
+    --text:#e8edf7; --muted:#8a97b3; --green:#22d36b; --green-d:#16a453;
+    --gold:#f5c542; --red:#ff5d5d; --blue:#3d8bff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px}
+  button{font:inherit;cursor:pointer}
+  .ticker{background:#05080f;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;border-bottom:1px solid var(--line)}
+  .ticker span{display:inline-block;padding:6px 0;animation:scroll 40s linear infinite}
+  @keyframes scroll{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
+  header{display:flex;align-items:center;gap:20px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{font-weight:900;font-size:22px;letter-spacing:-.5px}
+  .logo b{color:var(--green)} .logo small{display:block;font-size:10px;color:var(--muted);font-weight:600;letter-spacing:2px}
+  nav{display:flex;gap:4px;flex:1;overflow-x:auto}
+  nav button{background:none;border:0;color:var(--muted);padding:8px 12px;border-radius:6px;font-weight:600;white-space:nowrap}
+  nav button.on,nav button:hover{color:var(--text);background:var(--panel2)}
+  .acct{display:flex;align-items:center;gap:10px}
+  .bal{background:var(--panel2);border:1px solid var(--line);padding:6px 12px;border-radius:6px;font-weight:700}
+  .bal em{font-style:normal;color:var(--green)}
+  .btn{background:var(--green);color:#04210f;border:0;padding:8px 14px;border-radius:6px;font-weight:800}
+  .btn:hover{background:var(--green-d)}
+  .btn.ghost{background:none;border:1px solid var(--line);color:var(--text)}
+  .wrap{display:grid;grid-template-columns:1fr 320px;gap:20px;padding:20px;max-width:1300px;margin:0 auto}
+  .promo{background:linear-gradient(110deg,#0f3b25,#123a6b 60%,#3b1a5a);border-radius:12px;padding:24px 28px;margin-bottom:20px;position:relative;overflow:hidden}
+  .promo h1{margin:0 0 6px;font-size:28px;font-weight:900}
+  .promo p{margin:0 0 14px;color:#cfe0ff;max-width:560px}
+  .promo .tag{display:inline-block;background:var(--gold);color:#2a1d00;font-weight:800;font-size:11px;padding:3px 8px;border-radius:4px;margin-bottom:10px;letter-spacing:1px}
+  .promo .fine{font-size:10px;color:#9fb3d6;margin-top:10px}
+  .section{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:18px;overflow:hidden}
+  .section h2{margin:0;padding:12px 16px;font-size:15px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);background:var(--panel2)}
+  .section h2 .live{font-size:10px;background:var(--red);color:#fff;padding:2px 6px;border-radius:3px;letter-spacing:1px}
+  .colhead{display:grid;grid-template-columns:1fr 90px 90px;padding:6px 16px;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+  .row{display:grid;grid-template-columns:1fr 90px 90px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);gap:8px}
+  .row:hover{background:#151f35}
+  .who b{display:block;font-size:14px}
+  .who span{color:var(--muted);font-size:12px}
+  .odds{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:8px 0;text-align:center;font-weight:700;width:100%}
+  .odds small{display:block;font-size:9px;color:var(--muted);font-weight:600;letter-spacing:1px}
+  .odds:hover{border-color:var(--green)}
+  .odds.sel{background:var(--green);color:#04210f;border-color:var(--green)}
+  .odds.sel small{color:#04210f}
+  .h2h{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+  .h2h .title{grid-column:1/-1;color:var(--muted);font-size:12px}
+  .h2h .odds{text-align:left;padding:10px 12px;display:flex;justify-content:space-between}
+  .settled .row{grid-template-columns:1fr auto;opacity:.75}
+  .stamp{font-size:11px;font-weight:800;color:var(--muted);border:1px solid var(--line);padding:4px 8px;border-radius:4px}
+  aside{position:sticky;top:76px;align-self:start}
+  .slip{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .slip .tabs{display:flex}
+  .slip .tabs button{flex:1;background:var(--panel2);border:0;color:var(--muted);padding:12px;font-weight:700;border-bottom:2px solid transparent}
+  .slip .tabs button.on{color:var(--text);border-bottom-color:var(--green)}
+  .slip .body{padding:12px;max-height:60vh;overflow:auto}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:13px}
+  .pick{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
+  .pick .top{display:flex;justify-content:space-between;gap:6px}
+  .pick .x{background:none;border:0;color:var(--muted);font-size:16px;line-height:1}
+  .pick .mkt{color:var(--muted);font-size:11px;margin:2px 0 8px}
+  .pick input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);padding:8px;border-radius:6px;font:inherit}
+  .pick .win{font-size:12px;color:var(--muted);margin-top:6px}
+  .pick .win b{color:var(--green)}
+  .slip .foot{padding:12px;border-top:1px solid var(--line)}
+  .slip .foot .btn{width:100%;padding:12px}
+  .ticket{border-left:3px solid var(--gold);background:var(--panel2);padding:10px;border-radius:6px;margin-bottom:8px;font-size:12px}
+  .ticket .st{color:var(--gold);font-weight:800;font-size:10px;letter-spacing:1px}
+  .rg{margin-top:14px;font-size:11px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+  footer{border-top:1px solid var(--line);padding:24px 20px;color:var(--muted);font-size:12px;text-align:center;line-height:1.7}
+  footer b{color:var(--text)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+  .modal.show{display:flex}
+  .modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;max-width:420px;width:100%;text-align:center}
+  .modal .check{font-size:44px;color:var(--green)}
+  .modal h3{margin:6px 0}
+  .modal p{color:var(--muted)}
+  .modal .tid{font-family:monospace;background:var(--bg);padding:6px;border-radius:4px;display:inline-block;margin:6px 0 14px}
+  .gate .box{text-align:left}
+  .gate h3{font-size:20px}
+  @media (max-width:900px){
+    .wrap{grid-template-columns:1fr}
+    aside{position:static}
+    header{flex-wrap:wrap}
+    nav{order:3;flex-basis:100%}
+    .colhead,.row{grid-template-columns:1fr 74px 74px}
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker"><span id="ticker"></span></div>
+
+<header>
+  <div class="logo">Dead<b>Lee</b><small>SPORTSBOOK</small></div>
+  <nav id="nav"></nav>
+  <div class="acct">
+    <div class="bal">Balance: <em id="bal"></em></div>
+    <button class="btn" id="deposit">Deposit</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <main>
+    <div class="promo">
+      <div class="tag">NEW USER OFFER</div>
+      <h1>Bet $5, Get $200 in Lee Bucks</h1>
+      <p>Who's the first Lee to log off for good? Actors, athletes, politicians and musicians. If their first <em>or</em> last name is Lee, they're on the board.</p>
+      <button class="btn" onclick="showTab('outright')">Bet the Outright</button>
+      <div class="fine">Lee Bucks have no cash value. Nothing on this site has cash value. This is a joke website.</div>
+    </div>
+    <div id="markets"></div>
+  </main>
+
+  <aside>
+    <div class="slip">
+      <div class="tabs">
+        <button id="tSlip" class="on" onclick="slipTab('slip')">Bet Slip <span id="cnt"></span></button>
+        <button id="tMine" onclick="slipTab('mine')">My Bets</button>
+      </div>
+      <div class="body" id="slipBody"></div>
+      <div class="foot" id="slipFoot"></div>
+    </div>
+    <div class="rg"><b>Responsible Gaming:</b> If you or someone you know is named Lee, maybe don't show them this site. Call 1-800-NOT-REAL. Must be 21+ and have a questionable sense of humor.</div>
+  </aside>
+</div>
+
+<footer>
+  <b>DeadLee Sportsbook is a parody.</b> It does not accept, collect, hold or pay out real wagers of any kind. No money changes hands.<br>
+  Odds are made up and computed only from each person's public age. They do not reflect anyone's health or any real information.<br>
+  Not affiliated with any person named Lee, any sportsbook, or any league. © 2026 DeadLee Sportsbook (not a real company).
+</footer>
+
+<div class="modal gate" id="gate">
+  <div class="box">
+    <h3>Before you enter</h3>
+    <p>This is a <b>gag website</b>. No real bets are taken, no real money exists here, and the odds are just ages run through a formula.</p>
+    <p>Please confirm you're 21+ and won't take this seriously.</p>
+    <button class="btn" style="width:100%;padding:12px" onclick="enter()">I understand, it's a joke</button>
+  </div>
+</div>
+
+<div class="modal" id="placed">
+  <div class="box">
+    <div class="check">✓</div>
+    <h3>Bet Placed!</h3>
+    <div class="tid" id="tid"></div>
+    <p id="placedMsg"></p>
+    <p style="font-size:11px">(Not really. Nothing was placed. No money moved. This website is a bit.)</p>
+    <button class="btn" onclick="hide('placed')">Done</button>
+  </div>
+</div>
+
+<script>
+// ---------- BOARD (edit me) ----------
+// cat: sports | film | music | politics | other
+const THIS_YEAR = 2026;
+const BOARD = [
+  {n:"Lee Corso",        y:1935, cat:"sports",   d:"College football analyst"},
+  {n:"Lee Trevino",      y:1939, cat:"sports",   d:"Golf, 6× major champion"},
+  {n:"Bill \"Spaceman\" Lee", y:1946, cat:"sports", d:"MLB pitcher"},
+  {n:"Lee Westwood",     y:1973, cat:"sports",   d:"Golf, Ryder Cup"},
+  {n:"Derrek Lee",       y:1975, cat:"sports",   d:"MLB first baseman"},
+  {n:"Cliff Lee",        y:1978, cat:"sports",   d:"MLB pitcher, Cy Young"},
+
+  {n:"Lee Majors",       y:1939, cat:"film",     d:"The Six Million Dollar Man"},
+  {n:"Tommy Lee Jones",  y:1946, cat:"film",     d:"Actor, Oscar winner"},
+  {n:"Ang Lee",          y:1954, cat:"film",     d:"Director"},
+  {n:"Spike Lee",        y:1957, cat:"film",     d:"Director"},
+  {n:"Lee Daniels",      y:1959, cat:"film",     d:"Director / producer"},
+  {n:"Jason Lee",        y:1970, cat:"film",     d:"My Name Is Earl"},
+  {n:"Lee Pace",         y:1979, cat:"film",     d:"Actor"},
+
+  {n:"Lee Greenwood",    y:1942, cat:"music",    d:"Country singer"},
+  {n:"Brenda Lee",       y:1944, cat:"music",    d:"\"Rockin' Around the Christmas Tree\""},
+  {n:"Geddy Lee",        y:1953, cat:"music",    d:"Rush"},
+  {n:"Tommy Lee",        y:1962, cat:"music",    d:"Mötley Crüe drummer"},
+  {n:"Lee Ann Womack",   y:1966, cat:"music",    d:"Country singer"},
+
+  {n:"Barbara Lee",      y:1946, cat:"politics", d:"Mayor of Oakland"},
+  {n:"Lee Hsien Loong",  y:1952, cat:"politics", d:"Former PM of Singapore"},
+  {n:"Lee Jae-myung",    y:1963, cat:"politics", d:"President of South Korea"},
+  {n:"Mike Lee",         y:1971, cat:"politics", d:"U.S. Senator, Utah"},
+  {n:"Lee Zeldin",       y:1980, cat:"politics", d:"EPA Administrator"},
+
+  {n:"Lee Child",        y:1954, cat:"other",    d:"Author, Jack Reacher"},
+];
+
+const SETTLED = [
+  {n:"Bruce Lee", y:1973}, {n:"Stan Lee", y:2018}, {n:"Christopher Lee", y:2015},
+  {n:"Harper Lee", y:2016}, {n:"Lee Iacocca", y:2019}, {n:"Jerry Lee Lewis", y:2022},
+];
+
+const H2H = [
+  ["Tommy Lee","Tommy Lee Jones","Battle of the Tommys"],
+  ["Spike Lee","Ang Lee","Directors' Cut"],
+  ["Mike Lee","Barbara Lee","Aisle vs. Aisle"],
+  ["Lee Majors","Lee Trevino","Class of 1939"],
+  ["Cliff Lee","Derrek Lee","MLB Showdown"],
+];
+
+const CATS = {sports:"Athletes",film:"Film & TV",music:"Music",politics:"Politicians",other:"Other"};
+const TABS = [["featured","Featured"],["outright","Outright"],["sports","Athletes"],["film","Film & TV"],["music","Music"],["politics","Politicians"],["props","Props"],["settled","Settled"]];
+
+// ---------- ODDS ENGINE ----------
+// Relative weight grows ~8.5%/year of age (Gompertz-ish). Purely age-based.
+const age = p => THIS_YEAR - p.y;
+const weight = p => Math.exp(0.085 * age(p));
+function american(prob){
+  prob = Math.min(Math.max(prob, 0.002), 0.95);
+  let v = prob >= 0.5 ? -100*prob/(1-prob) : 100*(1-prob)/prob;
+  const step = Math.abs(v) >= 1000 ? 100 : Math.abs(v) >= 300 ? 25 : 5;
+  v = Math.round(v/step)*step;
+  return v > 0 ? "+"+v : String(v);
+}
+function decimal(a){ a = Number(a); return a > 0 ? 1 + a/100 : 1 + 100/Math.abs(a); }
+function priceField(list, vig=1.18){
+  const tot = list.reduce((s,p)=>s+weight(p),0);
+  return list.map(p => ({...p, win: american(weight(p)/tot*vig), notWin: american(Math.max(0.05, 1 - weight(p)/tot) * 1.05)}));
+}
+const byName = n => BOARD.find(p=>p.n===n);
+
+// ---------- STATE ----------
+const store = {
+  get bal(){ return Number(localStorage.getItem("dl_bal") ?? 1000); },
+  set bal(v){ localStorage.setItem("dl_bal", v); },
+  get bets(){ return JSON.parse(localStorage.getItem("dl_bets") || "[]"); },
+  set bets(v){ localStorage.setItem("dl_bets", JSON.stringify(v)); },
+};
+let slip = [];          // {id, label, mkt, odds, stake}
+let tab = "featured", sTab = "slip";
+const money = v => "LB$" + Number(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+
+// ---------- RENDER ----------
+function oddsBtn(id, label, mkt, odds, cap){
+  const on = slip.some(s=>s.id===id) ? " sel" : "";
+  return `<button class="odds${on}" data-id="${id}" data-label="${esc(label)}" data-mkt="${esc(mkt)}" data-odds="${odds}">${cap?`<small>${cap}</small>`:""}${odds}</button>`;
+}
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+
+function outrightSection(title, list, mkt, live){
+  const priced = priceField(list).sort((a,b)=>age(b)-age(a));
+  return `<div class="section"><h2>${title}${live?'<span class="live">LIVE</span>':''}</h2>
+    <div class="colhead"><div>Selection</div><div style="text-align:center">To Be 1st</div><div style="text-align:center">Not 1st</div></div>
+    ${priced.map(p=>`<div class="row"><div class="who"><b>${p.n}</b><span>${p.d} · Age ${age(p)}</span></div>
+      ${oddsBtn(mkt+"|"+p.n+"|Y", p.n, mkt+" — To Be 1st", p.win)}
+      ${oddsBtn(mkt+"|"+p.n+"|N", p.n+" (Not 1st)", mkt+" — Not 1st", p.notWin)}</div>`).join("")}</div>`;
+}
+
+function h2hSection(){
+  return `<div class="section"><h2>Head-to-Head Matchups</h2>${H2H.map(([a,b,t])=>{
+    const A=byName(a),B=byName(b), wa=weight(A), wb=weight(B), pa=wa/(wa+wb);
+    const oa=american(pa*1.045), ob=american((1-pa)*1.045);
+    return `<div class="h2h"><div class="title">${t} · Who goes first?</div>
+      ${oddsBtn("h2h|"+a, a, t+" (H2H)", oa, "").replace(/>([+-]\d+)<\/button>$/, `><span>${a}</span><span>$1</span></button>`)}
+      ${oddsBtn("h2h|"+b, b, t+" (H2H)", ob, "").replace(/>([+-]\d+)<\/button>$/, `><span>${b}</span><span>$1</span></button>`)}</div>`;
+  }).join("")}</div>`;
+}
+
+function propsSection(){
+  const props = [
+    ["Any Lee on the board passes in 2027?", [["Yes","-450"],["No","+325"]]],
+    ["Age of first Lee to go — Over/Under 84.5", [["Over 84.5","-130"],["Under 84.5","+110"]]],
+    ["Category of first Lee", [["Athletes","+150"],["Film & TV","+260"],["Music","+280"],["Politicians","+450"],["Other","+2200"]]],
+    ["First Lee is a first-name Lee (e.g. Lee Majors) vs last-name Lee (e.g. Spike Lee)", [["First name","-115"],["Last name","-105"]]],
+    ["Will Tommy Lee Jones count as a Lee? (Steward's ruling)", [["Yes, obviously","-1000"],["No, it's a middle name","+600"]]],
+  ];
+  return `<div class="section"><h2>Specials & Props</h2>${props.map(([q,opts],i)=>
+    `<div class="h2h" style="grid-template-columns:repeat(${Math.min(opts.length,3)},1fr)"><div class="title">${q}</div>
+      ${opts.map(([l,o])=>oddsBtn("prop"+i+"|"+l, l, q, o).replace(/>([+-]\d+)<\/button>$/, `><span>${l}</span><span>$1</span></button>`)).join("")}</div>`).join("")}</div>`;
+}
+
+function settledSection(){
+  return `<div class="section settled"><h2>Settled Markets</h2>${SETTLED.map(p=>
+    `<div class="row"><div class="who"><b>${p.n}</b><span>Market closed</span></div><div class="stamp">SETTLED ${p.y}</div></div>`).join("")}
+    <div class="row" style="grid-template-columns:1fr"><div class="who"><span>All tickets on these selections were voided. Our traders were, frankly, too slow.</span></div></div></div>`;
+}
+
+function render(){
+  document.getElementById("nav").innerHTML = TABS.map(([k,l])=>`<button class="${k===tab?"on":""}" onclick="showTab('${k}')">${l}</button>`).join("");
+  let h = "";
+  if (tab==="featured"){
+    const top = priceField(BOARD).sort((a,b)=>age(b)-age(a)).slice(0,6);
+    h += outrightSection("Featured: The Next Lee — Top of the Board", top.map(p=>byName(p.n)), "Featured", true);
+    h += h2hSection();
+  } else if (tab==="outright") h += outrightSection("Outright: First Lee to Pass (Full Field)", BOARD, "Outright", true);
+  else if (CATS[tab])        h += outrightSection(`${CATS[tab]}: First ${CATS[tab].replace(/s$/,"")} Lee to Pass`, BOARD.filter(p=>p.cat===tab), CATS[tab]);
+  else if (tab==="props")    h += propsSection() + h2hSection();
+  else if (tab==="settled")  h += settledSection();
+  document.getElementById("markets").innerHTML = h;
+  renderSlip();
+}
+
+function renderSlip(){
+  document.getElementById("bal").textContent = money(store.bal);
+  document.getElementById("cnt").textContent = slip.length ? `(${slip.length})` : "";
+  document.getElementById("tSlip").className = sTab==="slip"?"on":"";
+  document.getElementById("tMine").className = sTab==="mine"?"on":"";
+  const body = document.getElementById("slipBody"), foot = document.getElementById("slipFoot");
+  if (sTab==="mine"){
+    const b = store.bets;
+    body.innerHTML = b.length ? b.slice().reverse().map(t=>`<div class="ticket"><div class="st">OPEN · ${t.id}</div>
+      <b>${esc(t.label)}</b> ${t.odds}<br><span style="color:var(--muted)">${esc(t.mkt)}</span><br>
+      Stake ${money(t.stake)} · To win ${money(t.win)}</div>`).join("") : `<div class="empty">No open bets. Yet.</div>`;
+    foot.innerHTML = b.length ? `<button class="btn ghost" style="width:100%" onclick="resetAll()">Reset account</button>` : "";
+    return;
+  }
+  if (!slip.length){ body.innerHTML = `<div class="empty">Your bet slip is empty.<br>Tap any odds to add a selection.</div>`; foot.innerHTML=""; return; }
+  body.innerHTML = slip.map((s,i)=>`<div class="pick"><div class="top"><b>${esc(s.label)} <span style="color:var(--green)">${s.odds}</span></b><button class="x" onclick="removePick(${i})">×</button></div>
+    <div class="mkt">${esc(s.mkt)}</div>
+    <input type="number" min="0" step="1" placeholder="Stake (Lee Bucks)" value="${s.stake||""}" oninput="setStake(${i},this.value)">
+    <div class="win" id="win${i}">To win: <b>${money(toWin(s))}</b></div></div>`).join("");
+  updateFoot();
+}
+function toWin(s){ return (Number(s.stake)||0) * (decimal(s.odds)-1); }
+function updateFoot(){
+  const stake = slip.reduce((t,s)=>t+(Number(s.stake)||0),0), win = slip.reduce((t,s)=>t+toWin(s),0);
+  document.getElementById("slipFoot").innerHTML =
+    `<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="color:var(--muted)">Total stake</span><b>${money(stake)}</b></div>
+     <div style="display:flex;justify-content:space-between;margin-bottom:10px"><span style="color:var(--muted)">Potential payout</span><b style="color:var(--green)">${money(stake+win)}</b></div>
+     <button class="btn" onclick="place()">Place ${slip.length>1?slip.length+" Bets":"Bet"}</button>`;
+}
+
+// ---------- ACTIONS ----------
+document.getElementById("markets").addEventListener("click", e=>{
+  const b = e.target.closest(".odds"); if(!b) return;
+  const id=b.dataset.id, i=slip.findIndex(s=>s.id===id);
+  if (i>=0) slip.splice(i,1); else slip.push({id,label:b.dataset.label,mkt:b.dataset.mkt,odds:b.dataset.odds,stake:""});
+  sTab="slip"; render();
+});
+function removePick(i){ slip.splice(i,1); render(); }
+function setStake(i,v){ slip[i].stake=v; document.getElementById("win"+i).innerHTML=`To win: <b>${money(toWin(slip[i]))}</b>`; updateFoot(); }
+function place(){
+  const stake = slip.reduce((t,s)=>t+(Number(s.stake)||0),0);
+  if (slip.some(s=>!(Number(s.stake)>0))) return alert("Enter a stake for every selection.");
+  if (stake > store.bal) return alert("Insufficient Lee Bucks. Hit Deposit for a free top-up.");
+  const id = "DL-" + Math.random().toString(36).slice(2,8).toUpperCase();
+  store.bal = store.bal - stake;
+  store.bets = store.bets.concat(slip.map((s,k)=>({id:id+"-"+(k+1),label:s.label,mkt:s.mkt,odds:s.odds,stake:Number(s.stake),win:toWin(s)})));
+  document.getElementById("tid").textContent = "Ticket " + id;
+  document.getElementById("placedMsg").textContent = `${slip.length} selection${slip.length>1?"s":""} · ${money(stake)} staked · potential payout ${money(stake+slip.reduce((t,s)=>t+toWin(s),0))}`;
+  slip=[]; render(); show("placed");
+}
+document.getElementById("deposit").onclick = ()=>{ store.bal = store.bal + 200; renderSlip(); alert("LB$200.00 in fake Lee Bucks deposited. No card was charged, because there is no card field, because this is a joke."); };
+function resetAll(){ if(confirm("Clear all fake bets and reset to LB$1,000?")){ localStorage.removeItem("dl_bal"); localStorage.removeItem("dl_bets"); render(); } }
+function showTab(k){ tab=k; render(); window.scrollTo({top:0,behavior:"smooth"}); }
+function slipTab(k){ sTab=k; renderSlip(); }
+function show(id){ document.getElementById(id).classList.add("show"); }
+function hide(id){ document.getElementById(id).classList.remove("show"); }
+function enter(){ sessionStorage.setItem("dl_ok","1"); hide("gate"); }
+
+// ticker
+const fav = priceField(BOARD).sort((a,b)=>age(b)-age(a));
+document.getElementById("ticker").textContent =
+  "PARODY SITE — NO REAL WAGERS   •   " + fav.slice(0,8).map(p=>`${p.n.toUpperCase()} ${p.win}`).join("   •   ") +
+  "   •   LINE MOVE: Lee Majors bionic upgrade rumors steam the price   •   REMINDER: Lee Bucks are not money";
+
+if (!sessionStorage.getItem("dl_ok")) show("gate");
+render();
+</script>
+</body>
+</html>
