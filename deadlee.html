@@ -22,6 +22,7 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:14px}
   button{font:inherit;cursor:pointer}
+  .owner{background:var(--gold);color:#2a1d00;text-align:center;font-weight:800;font-size:13px;padding:7px 12px;letter-spacing:.3px}
   .ticker{background:#05080f;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;border-bottom:1px solid var(--line)}
   .ticker span{display:inline-block;padding:6px 0;animation:scroll 40s linear infinite}
   @keyframes scroll{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}
@@ -104,6 +105,7 @@
 </head>
 <body>
 
+<div class="owner">Owned and operated by The Medium Sized, LLC</div>
 <div class="ticker"><span id="ticker"></span></div>
 
 <header>
@@ -143,7 +145,7 @@
 <footer>
   <b>DeadLee Sportsbook is a parody.</b> It does not accept, collect, hold or pay out real wagers of any kind. No money changes hands.<br>
   Odds are made up and computed only from each person's public age. They do not reflect anyone's health or any real information.<br>
-  Not affiliated with any person named Lee, any sportsbook, or any league. © 2026 DeadLee Sportsbook (not a real company).
+  Not affiliated with any person named Lee, any sportsbook, or any league. © 2026 DeadLee Sportsbook. Owned and operated by The Medium Sized, LLC, for entertainment purposes only.
 </footer>
 
 <div class="modal gate" id="gate">
