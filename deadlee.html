@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DeadLee Sportsbook — The Lee Pool</title>
+<meta name="claude:search" content="A parody online sportsbook where friends place pretend bets, using fake Lee Bucks, on which famous person named Lee will die first. Dark sportsbook look with odds buttons, a bet slip, head-to-head matchups and prop bets. No real money or wagers.">
 <!--
   PARODY SITE. No real wagers are accepted, collected or paid out.
   "Lee Bucks" are fake and live only in this browser's localStorage.
@@ -88,6 +89,8 @@
   .modal h3{margin:6px 0}
   .modal p{color:var(--muted)}
   .modal .tid{font-family:monospace;background:var(--bg);padding:6px;border-radius:4px;display:inline-block;margin:6px 0 14px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--green);color:var(--text);padding:12px 18px;border-radius:8px;z-index:60;max-width:90vw;display:none}
+  .toast.show{display:block}
   .gate .box{text-align:left}
   .gate h3{font-size:20px}
   @media (max-width:900px){
@@ -151,6 +154,8 @@
     <button class="btn" style="width:100%;padding:12px" onclick="enter()">I understand, it's a joke</button>
   </div>
 </div>
+
+<div class="toast" id="toast"></div>
 
 <div class="modal" id="placed">
   <div class="box">
@@ -234,10 +239,13 @@ const byName = n => BOARD.find(p=>p.n===n);
 
 // ---------- STATE ----------
 const store = {
-  get bal(){ return Number(localStorage.getItem("dl_bal") ?? 1000); },
-  set bal(v){ localStorage.setItem("dl_bal", v); },
-  get bets(){ return JSON.parse(localStorage.getItem("dl_bets") || "[]"); },
-  set bets(v){ localStorage.setItem("dl_bets", JSON.stringify(v)); },
+  mem:{},
+  g(k){ try{ return localStorage.getItem(k); }catch(e){ return this.mem[k] ?? null; } },
+  s(k,v){ this.mem[k]=v; try{ localStorage.setItem(k,v); }catch(e){} },
+  get bal(){ return Number(this.g("dl_bal") ?? 1000); },
+  set bal(v){ this.s("dl_bal", v); },
+  get bets(){ try{ return JSON.parse(this.g("dl_bets") || "[]"); }catch(e){ return []; } },
+  set bets(v){ this.s("dl_bets", JSON.stringify(v)); },
 };
 let slip = [];          // {id, label, mkt, odds, stake}
 let tab = "featured", sTab = "slip";
@@ -344,8 +352,8 @@ function removePick(i){ slip.splice(i,1); render(); }
 function setStake(i,v){ slip[i].stake=v; document.getElementById("win"+i).innerHTML=`To win: <b>${money(toWin(slip[i]))}</b>`; updateFoot(); }
 function place(){
   const stake = slip.reduce((t,s)=>t+(Number(s.stake)||0),0);
-  if (slip.some(s=>!(Number(s.stake)>0))) return alert("Enter a stake for every selection.");
-  if (stake > store.bal) return alert("Insufficient Lee Bucks. Hit Deposit for a free top-up.");
+  if (slip.some(s=>!(Number(s.stake)>0))) return toast("Enter a stake for every selection.");
+  if (stake > store.bal) return toast("Insufficient Lee Bucks. Hit Deposit for a free top-up.");
   const id = "DL-" + Math.random().toString(36).slice(2,8).toUpperCase();
   store.bal = store.bal - stake;
   store.bets = store.bets.concat(slip.map((s,k)=>({id:id+"-"+(k+1),label:s.label,mkt:s.mkt,odds:s.odds,stake:Number(s.stake),win:toWin(s)})));
@@ -353,13 +361,14 @@ function place(){
   document.getElementById("placedMsg").textContent = `${slip.length} selection${slip.length>1?"s":""} · ${money(stake)} staked · potential payout ${money(stake+slip.reduce((t,s)=>t+toWin(s),0))}`;
   slip=[]; render(); show("placed");
 }
-document.getElementById("deposit").onclick = ()=>{ store.bal = store.bal + 200; renderSlip(); alert("LB$200.00 in fake Lee Bucks deposited. No card was charged, because there is no card field, because this is a joke."); };
-function resetAll(){ if(confirm("Clear all fake bets and reset to LB$1,000?")){ localStorage.removeItem("dl_bal"); localStorage.removeItem("dl_bets"); render(); } }
+document.getElementById("deposit").onclick = ()=>{ store.bal = store.bal + 200; renderSlip(); toast("LB$200.00 in fake Lee Bucks deposited. No card was charged, because there is no card field, because this is a joke."); };
+function resetAll(){ store.bal = 1000; store.bets = []; render(); toast("Account reset to LB$1,000.00."); }
+let tT; function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove("show"),3500); }
 function showTab(k){ tab=k; render(); window.scrollTo({top:0,behavior:"smooth"}); }
 function slipTab(k){ sTab=k; renderSlip(); }
 function show(id){ document.getElementById(id).classList.add("show"); }
 function hide(id){ document.getElementById(id).classList.remove("show"); }
-function enter(){ sessionStorage.setItem("dl_ok","1"); hide("gate"); }
+function enter(){ try{ sessionStorage.setItem("dl_ok","1"); }catch(e){} hide("gate"); }
 
 // ticker
 const fav = priceField(BOARD).sort((a,b)=>age(b)-age(a));
@@ -367,7 +376,7 @@ document.getElementById("ticker").textContent =
   "PARODY SITE — NO REAL WAGERS   •   " + fav.slice(0,8).map(p=>`${p.n.toUpperCase()} ${p.win}`).join("   •   ") +
   "   •   LINE MOVE: Lee Majors bionic upgrade rumors steam the price   •   REMINDER: Lee Bucks are not money";
 
-if (!sessionStorage.getItem("dl_ok")) show("gate");
+let ok=null; try{ ok=sessionStorage.getItem("dl_ok"); }catch(e){} if (!ok) show("gate");
 render();
 </script>
 </body>
